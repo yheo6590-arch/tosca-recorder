@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>토스카허 MR 동시 녹음실</title>
+<style>
+  :root {
+    --bg: #111622;
+    --card: #1A2133;
+    --gold: #D9B35C;
+    --gold2: #F2D27A;
+    --text: #FFFDF8;
+    --sub: #CFC9BD;
+    --red: #E05A5A;
+    --mint: #7EC8B8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #1D2740 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    padding: 20px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  .head { text-align: center; margin-bottom: 18px; }
+  .head h1 { margin: 0 0 6px; font-size: 22px; color: var(--gold2); letter-spacing: -0.3px; }
+  .head p { margin: 0; font-size: 13.5px; color: var(--sub); line-height: 1.5; }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(217,179,92,0.35);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .step { font-size: 12px; font-weight: 800; color: var(--gold2); margin-bottom: 8px; }
+  .tip {
+    background: rgba(126,200,184,0.12);
+    border: 1px solid rgba(126,200,184,0.35);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #DDF5EE;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  input[type="file"] {
+    width: 100%;
+    padding: 10px;
+    background: rgba(0,0,0,0.28);
+    border: 1px dashed rgba(217,179,92,0.6);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 13.5px;
+  }
+  audio { width: 100%; margin-top: 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--sub); }
+  .row input[type="range"] { flex: 1; accent-color: var(--gold); }
+  .toggle {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 10px; font-size: 13.5px; color: var(--text);
+    cursor: pointer;
+  }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--gold); }
+  .btn {
+    width: 100%;
+    min-height: 50px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+  .btn-rec { background: var(--red); color: #fff; }
+  .btn-stop { background: #333B4F; color: #fff; }
+  .btn-gold { background: var(--gold); color: #1A1610; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--gold); color: var(--gold2); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .timer {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--gold2);
+    margin: 10px 0 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .status {
+    text-align: center;
+    font-size: 13px;
+    color: var(--sub);
+    min-height: 18px;
+    margin-bottom: 10px;
+  }
+  .rec-dot {
+    display: inline-block;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--red);
+    margin-right: 6px;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .foot { text-align: center; font-size: 12px; color: #9E988D; margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>🎙️ 토스카허 MR 동시 녹음실</h1>
+    <p>반주(MR)를 들으면서 바로 녹음하고,<br>파일로 저장해 피드백 제출함에 올려 주세요.</p>
+  </div>
+
+  <div class="tip">
+    🎧 <strong>이어폰 착용 필수!</strong> 이어폰을 끼고 부르시면 반주가 마이크에 이중으로 안 들어가고 목소리만 깔끔하게 담겨요.
+  </div>
+
+  <div class="card">
+    <div class="step">1단계 · 반주(MR) 선택</div>
+    <input id="mrFile" type="file" accept="audio/*">
+    <audio id="mrPlayer" controls preload="metadata" style="display:none;"></audio>
+    <div class="row">
+      <span>반주 볼륨</span>
+      <input id="mrVol" type="range" min="0" max="1" step="0.05" value="0.8">
+      <span id="mrVolTxt">80%</span>
+    </div>
+    <label class="toggle">
+      <input id="mixMrChk" type="checkbox" checked>
+      <span>저장 파일에 <strong>내 목소리 + MR 함께 섞기</strong></span>
+    </label>
+  </div>
+
+  <div class="card">
+    <div class="step">2단계 · 반주 재생 &amp; 동시 녹음</div>
+    <div class="timer" id="recTimer">00:00</div>
+    <div class="status" id="recStatus">마이크 권한을 허용하면 바로 녹음할 수 있어요.</div>
+    <div class="btns">
+      <button id="startBtn" class="btn btn-rec" type="button">● 동시 녹음 시작</button>
+      <button id="stopBtn" class="btn btn-stop" type="button" disabled>■ 정지</button>
+    </div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="step">3단계 · 다시 듣기 &amp; 저장</div>
+    <audio id="resultPlayer" controls></audio>
+    <div style="height:10px;"></div>
+    <a id="downloadLink" class="btn btn-gold" download="tosca_recording.webm">💾 녹음 파일 저장하기</a>
+    <div style="height:8px;"></div>
+    <a class="btn btn-outline" href="https://docs.google.com/forms/d/e/1FAIpQLSd5wcUUIyloQmbqezFV4efFF0kJMl3ikyFwDADpTuGOVLCfSQ/viewform" target="_blank" rel="noopener">👑 녹음 피드백 제출함 열기</a>
+  </div>
+
+  <div class="foot">
+    녹음된 파일은 서버로 자동 전송되지 않으며,<br>
+    본인 기기에서 직접 저장 후 제출함에 올려 주시는 안심 방식입니다.<br>
+    © TOSCA HEO
+  </div>
+</div>
+
+<script>
+const mrFile = document.getElementById('mrFile');
+const mrPlayer = document.getElementById('mrPlayer');
+const mrVol = document.getElementById('mrVol');
+const mrVolTxt = document.getElementById('mrVolTxt');
+const mixMrChk = document.getElementById('mixMrChk');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const recTimer = document.getElementById('recTimer');
+const recStatus = document.getElementById('recStatus');
+const resultCard = document.getElementById('resultCard');
+const resultPlayer = document.getElementById('resultPlayer');
+const downloadLink = document.getElementById('downloadLink');
+
+let mrUrl = null;
+let audioCtx = null;
+let mrNode = null;
+let mrGain = null;
+let micStream = null;
+let mediaRecorder = null;
+let chunks = [];
+let timerInt = null;
+let startMs = 0;
+
+mrFile.addEventListener('change', () => {
+  const f = mrFile.files && mrFile.files[0];
+  if (!f) return;
+  if (mrUrl) URL.revokeObjectURL(mrUrl);
+  mrUrl = URL.createObjectURL(f);
+  mrPlayer.src = mrUrl;
+  mrPlayer.style.display = 'block';
+  mrPlayer.volume = Number(mrVol.value);
+  recStatus.textContent = '반주 준비 완료: ' + f.name;
+});
+
+mrVol.addEventListener('input', () => {
+  const v = Number(mrVol.value);
+  mrVolTxt.textContent = Math.round(v * 100) + '%';
+  mrPlayer.volume = v;
+  if (mrGain) mrGain.gain.value = v;
+});
+
+function pickMime() {
+  const cands = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+  for (const m of cands) {
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  }
+  return '';
+}
+
+function fmtTime(ms) {
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+startBtn.addEventListener('click', async () => {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+  } catch (e) {
+    recStatus.textContent = '마이크 권한이 차단됐어요. 브라우저 주소창에서 마이크를 허용해 주세요.';
+    return;
+  }
+
+  let recStream = micStream;
+  const hasMr = !!mrPlayer.src;
+  const shouldMix = hasMr && mixMrChk.checked && (window.AudioContext || window.webkitAudioContext);
+
+  if (shouldMix) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    const dest = audioCtx.createMediaStreamDestination();
+
+    const micSrc = audioCtx.createMediaStreamSource(micStream);
+    micSrc.connect(dest);
+
+    if (!mrNode) mrNode = audioCtx.createMediaElementSource(mrPlayer);
+    if (!mrGain) mrGain = audioCtx.createGain();
+    mrGain.gain.value = Number(mrVol.value);
+    mrNode.connect(mrGain);
+    mrGain.connect(dest);
+    mrGain.connect(audioCtx.destination);
+    recStream = dest.stream;
+  }
+
+  chunks = [];
+  const mime = pickMime();
+  mediaRecorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+
+  mediaRecorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+  };
+  mediaRecorder.onstop = () => {
+    const blobType = mediaRecorder.mimeType || 'audio/webm';
+    const blob = new Blob(chunks, { type: blobType });
+    const ext = blobType.includes('mp4') ? 'm4a' : 'webm';
+    const d = new Date();
+    const tag = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+    const url = URL.createObjectURL(blob);
+    resultPlayer.src = url;
+    downloadLink.href = url;
+    downloadLink.download = '토스카허_녹음_' + tag + '.' + ext;
+    resultCard.style.display = 'block';
+    recStatus.textContent = '녹음 완료! 아래에서 바로 들어 보시고 저장하세요.';
+  };
+
+  mediaRecorder.start();
+  if (hasMr) {
+    mrPlayer.currentTime = 0;
+    mrPlayer.play().catch(() => {});
+  }
+  startMs = Date.now();
+  recTimer.textContent = '00:00';
+  recStatus.innerHTML = '<span class="rec-dot"></span>' + (hasMr ? '반주 재생 + 동시 녹음 중...' : '목소리 녹음 중...');
+  timerInt = setInterval(() => { recTimer.textContent = fmtTime(Date.now() - startMs); }, 250);
+  startBtn.disabled = true;
+  stopBtn.disabled = false;
+});
+
+stopBtn.addEventListener('click', () => {
+  if (timerInt) { clearInterval(timerInt); timerInt = null; }
+  if (mrPlayer && !mrPlayer.paused) mrPlayer.pause();
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop());
+    micStream = null;
+  }
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+});
+</script>
+</body>
+</html>
